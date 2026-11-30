@@ -14,8 +14,7 @@ on:
         default: false
 
 permissions:
-  contents: write      # push the post branch
-  pull-requests: write # open the PR
+  contents: read # GITHUB_TOKEN only; pushes and the PR use the GitHub App token
 
 concurrency:
   group: monthly-post
@@ -26,7 +25,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write      # push the post branch
+          permission-pull-requests: write # open the PR
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          token: ${{ steps.app-token.outputs.token }} # git push authenticates as the app
 
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
 
@@ -35,7 +45,7 @@ jobs:
 
       - name: Generate post
         env:
-          GH_TOKEN: ${{ github.token }}                  # gh CLI: read commits
+          GH_TOKEN: ${{ steps.app-token.outputs.token }} # gh CLI: read commits
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }} # Vibe: Mistral API
           MONTH: ${{ inputs.month }}
           FORCE: ${{ inputs.force }}
@@ -55,7 +65,8 @@ jobs:
 
       - name: Open pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
           git add _posts/*-recap.md
           if git diff --cached --quiet; then
@@ -67,8 +78,10 @@ jobs:
           # Branch per month (no run date), so a forced re-run updates the same PR.
           branch="monthly-post/$(cut -d- -f4- <<<"$slug")"   # e.g. monthly-post/november-2026-recap
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898243+github-actions[bot]@users.noreply.github.com"
+          # Commit as the app's bot user so commits show its avatar and link to it.
+          bot_id="$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)"
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git commit -m "post: add ${slug}"
           # --force: a re-run (e.g. with force=true) replaces the previous draft on the same branch.
