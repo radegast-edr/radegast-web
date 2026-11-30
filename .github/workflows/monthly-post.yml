@@ -13,17 +13,81 @@ on:
         type: boolean
         default: false
 
+# Default for every job: the built-in GITHUB_TOKEN can only read.
 permissions:
-  contents: read # GITHUB_TOKEN only; pushes and the PR use the GitHub App token
+  contents: read
 
 concurrency:
   group: monthly-post
   cancel-in-progress: false
 
 jobs:
-  post:
+  # Runs the LLM on untrusted input (commit messages), so it gets no write
+  # credentials at all: read-only GITHUB_TOKEN, no GitHub App token, and no
+  # git credentials left on disk. Its only output is the post file artifact.
+  generate:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      post: ${{ steps.find.outputs.post }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # keep the token out of .git/config, which Vibe can read
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+
+      - name: Install Mistral Vibe
+        run: uv tool install mistral-vibe==3.1.5
+
+      - name: Generate post
+        env:
+          GH_TOKEN: ${{ github.token }}                   # gh CLI: read commits (read-only)
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }} # Vibe: Mistral API
+          MONTH: ${{ inputs.month }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=()
+          [[ -n "$MONTH" ]] && args+=(--month "$MONTH")
+          [[ "$FORCE" == "true" ]] && args+=(--force)
+          bash scripts/monthly-post.sh "${args[@]}"
+
+      - name: Find generated post
+        id: find
+        run: |
+          # New (untracked) or regenerated (modified) recap files.
+          mapfile -t posts < <(git status --porcelain --untracked-files=all -- '_posts/*-recap.md' | cut -c4-)
+          if [[ ${#posts[@]} -eq 0 ]]; then
+            echo "No new post to publish."
+            exit 0
+          fi
+          [[ ${#posts[@]} -eq 1 ]] || { echo "::error::Expected one recap, got: ${posts[*]}"; exit 1; }
+          echo "post=${posts[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload post
+        if: steps.find.outputs.post != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: post
+          path: ${{ steps.find.outputs.post }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Vibe run report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vibe-export
+          path: .monthly-post-vibe-export.json
+          if-no-files-found: ignore
+
+  # Fresh runner: nothing from the generate job's workspace (git hooks, config,
+  # scripts) carries over. Only the single validated post file is taken.
+  publish:
+    needs: generate
+    if: needs.generate.outputs.post != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Create GitHub App token
         id: app-token
@@ -38,43 +102,42 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }} # git push authenticates as the app
 
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
-
-      - name: Install Mistral Vibe
-        run: uv tool install mistral-vibe==3.1.5
-
-      - name: Generate post
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }} # gh CLI: read commits
-          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }} # Vibe: Mistral API
-          MONTH: ${{ inputs.month }}
-          FORCE: ${{ inputs.force }}
-        run: |
-          args=()
-          [[ -n "$MONTH" ]] && args+=(--month "$MONTH")
-          [[ "$FORCE" == "true" ]] && args+=(--force)
-          bash scripts/monthly-post.sh "${args[@]}"
-
-      - name: Upload Vibe run report
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Download post
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: vibe-export
-          path: .monthly-post-vibe-export.json
-          if-no-files-found: ignore
+          name: post
+          path: ${{ runner.temp }}/post
+
+      - name: Validate and stage post
+        id: stage
+        env:
+          SRC: ${{ runner.temp }}/post
+        run: |
+          # Exactly one regular file with a recap filename; nothing else is accepted.
+          mapfile -t files < <(find "$SRC" -mindepth 1)
+          [[ ${#files[@]} -eq 1 && -f "${files[0]}" && ! -L "${files[0]}" ]] \
+            || { echo "::error::Artifact must contain exactly one regular file"; exit 1; }
+          name="$(basename "${files[0]}")"
+          [[ "$name" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+-recap\.md$ ]] \
+            || { echo "::error::Unexpected post filename: $name"; exit 1; }
+          size="$(stat -c %s "${files[0]}")"
+          (( size > 0 && size < 100000 )) || { echo "::error::Unexpected post size: $size bytes"; exit 1; }
+
+          cp "${files[0]}" "_posts/$name"
+          echo "post=_posts/$name" >> "$GITHUB_OUTPUT"
 
       - name: Open pull request
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          POST: ${{ steps.stage.outputs.post }}
         run: |
-          git add _posts/*-recap.md
+          git add "$POST"
           if git diff --cached --quiet; then
-            echo "No new post to publish."
+            echo "Post is unchanged; nothing to publish."
             exit 0
           fi
-          post="$(git diff --cached --name-only | head -n 1)"
-          slug="$(basename "$post" .md)"          # e.g. 2026-12-07-november-2026-recap
+          slug="$(basename "$POST" .md)"          # e.g. 2026-12-07-november-2026-recap
           # Branch per month (no run date), so a forced re-run updates the same PR.
           branch="monthly-post/$(cut -d- -f4- <<<"$slug")"   # e.g. monthly-post/november-2026-recap
 
@@ -98,4 +161,4 @@ jobs:
             --body "$(printf '%s\n\n%s\n\n%s\n' \
               "Automated monthly recap generated by Mistral Vibe from last month's commits." \
               "Please review for accuracy before merging: check that every section describes a real, user-facing change. The Vibe run report (cost, tokens) is attached to the [workflow run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})." \
-              "File: \`${post}\`")"
+              "File: \`${POST}\`")"
