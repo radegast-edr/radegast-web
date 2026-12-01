@@ -1,3 +1,49 @@
+- version: "1.12.0r1"
+  hash_sha256: |
+    e41e0f1da5ebd096bef9d161db65220160b2f21c39254f643c686618fe6f92b3  linux-amd64.zip
+    d7bdc50537ded3609e226d825944a8063e2757508536bb6b579ca690874441b8  linux-arm64.zip
+    175ee99977daa2a6e5d28eff5609d6bc069b3419cf20d1c50ca1a7546b68808e  windows-amd64.zip
+  sign_gpg: |
+    -----BEGIN PGP SIGNATURE-----
+
+    iQIzBAABCgAdFiEE09RBOxFH8cabfO/ja9UaMJ3zQ88FAmsPDooACgkQa9UaMJ3z
+    Q88z/w//YqDXR6gISPWzlCOqlF91ZRARNSnM6MF71mlgSvqKxoQ2OUpnD9kgjvgM
+    qzqBJhsmeVRi174OXDIBEqLvNk68/1ZQY15nz/xv7cKN7m713kPF8jSLoWSD+Za8
+    UpMhIEYWWNN5j2RRnwCSjhnWFlOOK/9m///ZPNbpbz99pgGUYecMMoJNL36Yp326
+    zXTi9wsc1bQRRp6Q6KIjJWubXInicuubcUgC5aym5uC5Sh9CPH5+U1vc9QYSBzie
+    Ox78E7WuoBoAGfLrpzlVBQWON/HpnLh1nkDl6xW7RZMqfgoRf1R/psLkaO3H6ZEZ
+    Km24ku8s9z7qAkm7JktJeS+Gl3eF6MARoPQ5RsLTlw9qESGf8vonwDpgcIA53mVg
+    93bTJazf1WVENT2p4CFWhuE03pr5tZpC52wY5RKS0NyvAbAor/8UvgNQYzALNY/K
+    PGryoUUA5XCQfkDzDO43h07/UtS2B1r7x9k7WyEJzC1GHZJwka6gqdCTd8T97Qmo
+    W+WKadTwcsEvobl7SIlol1GJY7w+9InoFlFSp2BZ79csSPvkxAGRggOS04IxAyqJ
+    wyyb44ppAGaVWODZNknHjIRbn0pdckULdnjGsYuAadCI/rznecv6IEZ/PFaOsUWw
+    ohV1P3Y9pBtPN1WZyv6GU4Pz5z19QMUYDWVEc4cdQKkMTnPkQdU=
+    =tS8M
+    -----END PGP SIGNATURE-----
+- version: "1.12.0"
+  hash_sha256: |
+    1b6f68ce0451a9251d09c5ce3ea645cef1a6633077d1df86e5c77eb150346d90  linux-amd64.zip
+    6c6ead292cb9ddfd33f41b34531ee2c18c562d028755638bbb04523f5ae45de6  linux-arm64.zip
+    f71da24f44223410c3aa277c6e22dd39bc9a481044d1ecc085383cc349388b87  mac-amd64.zip
+    96a4b9f82c38dc035292ea8edad86fca75a07b9cde1ac4d55b9b4a64f55ca7b5  mac-m5.zip
+    e2ac4773ddf64d9f26b55d9821b6ff918dc30be115e94e92d3f0123ddccb0f7c  windows-amd64.zip
+  sign_gpg: |
+    -----BEGIN PGP SIGNATURE-----
+
+    iQIzBAABCgAdFiEE09RBOxFH8cabfO/ja9UaMJ3zQ88FAmsPDo8ACgkQa9UaMJ3z
+    Q8/CFA/9GPxULFHFiIQQk49thCIyDde47fYSwAxyt9u6Eay+oYmM15fIr6L1Uvch
+    R9tIX/VAt4uFk91PJQsvy/lG2Zln5VOWs/Tt94mSyRuzRIzbU5S8bggr4T5wyVO6
+    WXSiOs3mt2RiM6kVpqC+Wt9FmzEYVdJ64/QKWytnlgDV9k/9zF4lKPVhrph3mrFs
+    ++9zS/q/9REBXsTm+HBTE69Cq1ykNdMznYUSS9Z6WOfTARYZiV9YQyrQUJ13ctU1
+    zUvDHq8y6IFiYBdXtE7gKsYrHKXLcPw2t/O0wK4hhKCyX20Lm+2db3bGRvP6HSia
+    uIHSLi8FjMZNr+7FgDEfq2kFqdNULcdeqyVbu3GyS2OcbXYrnbPwR1Vyqdp3Wnus
+    i5VsSQosb9RinmdKvJyELdnA0EIKznS6QPqjgq6BrIk47UTGKqeJlMLQIsJMdd3N
+    VndZwzL1ygn1Sgc3QoMVorjyvk7ImtKv0b+qJFvmJTtBWXQ5tPsuzNLs8q/C+tJo
+    /Lqvmh+aSjvH2eSk4NUwoEYtbQltmGKdvPirM+Y2Z6IpI13gmH7N4+7tynyYArFa
+    V8uVj0Qa2IJAlWi8WFHPoF5ROLem8ZbVMs05t9/7B1Ol/vaqfmGvb/89ShNuRFzK
+    jNYdFKMq5LNMX2nt5fJxzoAfUPDWS8dlwmvHLU6xKj2M266XJss=
+    =c4FL
+    -----END PGP SIGNATURE-----
 - version: "1.11.0r1"
   hash_sha256: |
     b65752c63c8a2eb730e9b4522949317295e58f21e8af194f033b2a7d6d9b6c0a  linux-amd64.zip
