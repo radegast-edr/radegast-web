@@ -5,7 +5,7 @@ date: 2026-12-07 00:00:00 +0000
 author: "Radegast EDR Team"
 ---
 
-November was about making day-to-day work in the Console smoother. Triaging alerts got faster with a new quick filter, and API key management got more flexible with user-scoped keys and timezone-aware timestamps. Here are the biggest updates from the month.
+November was about making small changes to make day-to-day work in the Console smoother. Triaging alerts got faster with a new quick filter, and API key management got the power for reading encrypted logs and create new keypairs with user-scoped keys.
 
 ## Highlights
 
@@ -16,10 +16,6 @@ The alert list in the Console now supports quick filtering, in both the [web Con
 ### User-Scoped API Keys
 
 You can now create API keys scoped to your own user account, directly from the [web Console](https://github.com/radegast-edr/radegast-console-web) and the [Console backend](https://github.com/radegast-edr/radegast-console-backend). A user-scoped key carries only your own permissions, so the scripts and integrations you build with it act as you -- and nothing more. That keeps the impact small if a key ever leaks, and it makes it easy to give each automation its own dedicated credential instead of sharing one.
-
-### Timezone-Aware API Keys
-
-API keys in the Console are now timezone-aware. The timestamps you see for your keys, such as when they were created or when they expire, now follow your own timezone settings instead of a single fixed reference. If you work across time zones or share an instance with teammates in different regions, the times shown for API keys now match what you actually expect to see.
 
 ## Where You Go Next
 
