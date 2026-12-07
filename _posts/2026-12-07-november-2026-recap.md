@@ -15,7 +15,7 @@ The alert list in the Console now supports quick filtering, in both the [web Con
 
 ### User-Scoped API Keys
 
-You can now create API keys scoped to your own user account, directly from the [web Console](https://github.com/radegast-edr/radegast-console-web) and the [Console backend](https://github.com/radegast-edr/radegast-console-backend). A user-scoped key carries only your own permissions, so the scripts and integrations you build with it act as you -- and nothing more. That keeps the impact small if a key ever leaks, and it makes it easy to give each automation its own dedicated credential instead of sharing one.
+The API keys can now get the `user` scope, which means that they can perform operations with the user account -- like creating a new encryption key pair, which can then be used to decrypt the logs. We have published a guide on how to do it in our [docs](https://docs.radegast.app/user-guides/api-keys#create-encryption-keys-with-the-api).
 
 ## Where You Go Next
 
